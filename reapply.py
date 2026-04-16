@@ -8,6 +8,7 @@ accidentally deleted.
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 
@@ -22,6 +23,25 @@ def helm_cmd(base: list[str], context: str | None) -> list[str]:
     if context:
         return ["helm", "--kube-context", context] + base
     return ["helm"] + base
+
+
+def is_excluded(namespace: str, patterns: list[str]) -> bool:
+    """Check if a namespace matches any exclusion regex pattern."""
+    return any(re.search(p, namespace) for p in patterns)
+
+
+def is_included(namespace: str, patterns: list[str]) -> bool:
+    """Check if a namespace matches any inclusion regex pattern. Returns True if no patterns given."""
+    if not patterns:
+        return True
+    return any(re.search(p, namespace) for p in patterns)
+
+
+def is_included(namespace: str, patterns: list[str]) -> bool:
+    """Check if a namespace matches any inclusion regex pattern. Returns True if no patterns given."""
+    if not patterns:
+        return True
+    return any(re.search(p, namespace) for p in patterns)
 
 
 def get_releases(context: str | None) -> list[tuple[str, str]]:
@@ -61,6 +81,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Reapply all Helm charts on a Kubernetes cluster")
     parser.add_argument("-c", "--context", help="Kubernetes context to use")
     parser.add_argument("-t", "--try", dest="dry_run", action="store_true", help="Show releases and versions without rolling back")
+    parser.add_argument("-e", "--exclude", action="append", default=[], help="Regex pattern for namespaces to exclude (repeatable)")
+    parser.add_argument("-i", "--include", action="append", default=[], help="Regex pattern for namespaces to include (repeatable); if specified, only matching namespaces are processed")
     args = parser.parse_args()
 
     releases = get_releases(args.context)
@@ -72,8 +94,25 @@ def main() -> None:
 
     success_count = 0
     fail_count = 0
+    excluded_count = 0
+    filtered_count = 0
 
     for namespace, name in releases:
+        if is_excluded(namespace, args.exclude):
+            print(f"Skipping {namespace}/{name}... EXCLUDED")
+            excluded_count += 1
+            continue
+
+        if not is_included(namespace, args.include):
+            print(f"Skipping {namespace}/{name}... NOT INCLUDED")
+            filtered_count += 1
+            continue
+
+        if not is_included(namespace, args.include):
+            print(f"Skipping {namespace}/{name}... NOT INCLUDED")
+            filtered_count += 1
+            continue
+
         print(f"Processing {namespace}/{name}...", end=" ")
         revision = get_current_revision(namespace, name, args.context)
         if revision is None:
@@ -94,9 +133,9 @@ def main() -> None:
             fail_count += 1
 
     if args.dry_run:
-        print(f"\nDry run: {success_count} release(s) would be rolled back, {fail_count} skipped.")
+        print(f"\nDry run: {success_count} release(s) would be rolled back, {fail_count} skipped, {excluded_count} excluded, {filtered_count} not included.")
     else:
-        print(f"\nDone: {success_count} succeeded, {fail_count} failed.")
+        print(f"\nDone: {success_count} succeeded, {fail_count} failed, {excluded_count} excluded, {filtered_count} not included.")
 
 
 if __name__ == "__main__":

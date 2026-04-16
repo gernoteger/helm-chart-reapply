@@ -21,7 +21,13 @@ python3 reapply.py
 |------|-------------|
 | `-c`, `--context` | Use a specific kubeconfig context instead of the current one |
 | `-t`, `--try` | Dry run: show which releases would be rolled back without making any changes |
+| `-e`, `--exclude` | Regex pattern for namespaces to exclude (repeatable) |
+| `-i`, `--include` | Regex pattern for namespaces to include (repeatable); if specified, only matching namespaces are processed |
 | `-h`, `--help` | Show help message |
+
+> **Note:** `--exclude` takes precedence over `--include`. If a namespace matches both an include and an exclude pattern, it will be excluded.
+
+> **Note:** `--exclude` takes precedence over `--include`. If a namespace matches both an include and an exclude pattern, it will be excluded.
 
 ### Examples
 
@@ -40,27 +46,45 @@ Target a specific kubeconfig context:
 python3 reapply.py --context my-production-cluster
 ```
 
-Combine dry run with a specific context:
+Exclude specific namespaces:
 ```bash
-python3 reapply.py --context staging --try
+python3 reapply.py --exclude '^kube-system$'
 ```
 
-## Running tests
-
-Tests use a YAML fixture file to define mock releases. Before running tests, copy the template:
-
+Exclude multiple namespaces using regex patterns:
 ```bash
-cp tests/fixtures/releases.yaml.template tests/fixtures/releases.yaml
+python3 reapply.py --exclude '^kube-system$' --exclude '^cert-manager$'
 ```
 
-Then run:
-
+Use a regex alternation to exclude multiple patterns in one flag:
 ```bash
-pip install pytest pyyaml
-pytest tests/ -v
+python3 reapply.py --exclude '^(kube-system|cert-manager|monitoring)$'
 ```
 
-Edit `tests/fixtures/releases.yaml` to add or change the releases used in tests. This file is gitignored so you can customize it locally without affecting the repository.
+Combine dry run with exclusions:
+```bash
+python3 reapply.py --context staging --try --exclude '^kube-system$'
+```
+
+Include only specific namespaces:
+```bash
+python3 reapply.py --include '^app-' --include '^service-'
+```
+
+Combine include and exclude (exclude takes precedence):
+```bash
+python3 reapply.py --include '^kube-' --exclude '^kube-system$'
+```
+
+Include only specific namespaces:
+```bash
+python3 reapply.py --include '^app-' --include '^service-'
+```
+
+Combine include and exclude (exclude takes precedence):
+```bash
+python3 reapply.py --include '^kube-' --exclude '^kube-system$'
+```
 
 ## Running tests
 
