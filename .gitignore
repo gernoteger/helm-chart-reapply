@@ -205,3 +205,9 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Test fixtures
+tests/fixtures/releases.yaml
+
+# Test fixtures
+tests/fixtures/releases.yaml

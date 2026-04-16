@@ -1,0 +1,15 @@
+# Test fixture data for helm-chart-reapply tests.
+# Copy this file to releases.yaml and adjust to your needs.
+#
+# cp tests/fixtures/releases.yaml.template tests/fixtures/releases.yaml
+
+releases:
+  - name: nginx
+    namespace: ingress
+    revision: 3
+  - name: prometheus
+    namespace: monitoring
+    revision: 5
+  - name: app
+    namespace: default
+    revision: 2
